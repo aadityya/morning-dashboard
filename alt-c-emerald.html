@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alt C: Emerald Editorial</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --sidebar-w: 72px;
+      --sidebar-expanded: 240px;
+      --bg: #0a0f0d;
+      --bg-surface: #0f1613;
+      --bg-surface-hover: #162019;
+      --bg-card: #121a16;
+      --border: #1e2e25;
+      --text: #e8f0eb;
+      --text-dim: #7f9a89;
+      --text-muted: #4a6356;
+      --accent: #34d399;
+      --accent-dim: rgba(52, 211, 153, 0.12);
+      --gold: #fbbf24;
+      --red: #f87171;
+      --blue: #60a5fa;
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .watermark {
+      position: fixed; bottom: 16px; right: 24px;
+      font-size: 13px; font-weight: 600; color: var(--accent);
+      opacity: 0.4; z-index: 999; pointer-events: none;
+    }
+
+    .app { display: flex; height: 100vh; }
+
+    /* ── Sidebar (icon rail) ──────────────── */
+    .sidebar {
+      width: var(--sidebar-w); min-width: var(--sidebar-w);
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center;
+      padding: 20px 0; gap: 4px;
+    }
+
+    .sidebar-brand-icon {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, #059669, #34d399);
+      display: grid; place-items: center; font-size: 18px; color: #fff; font-weight: 800;
+      margin-bottom: 24px;
+    }
+
+    .nav-icon-btn {
+      width: 44px; height: 44px; border-radius: var(--radius-sm);
+      display: grid; place-items: center; cursor: pointer;
+      color: var(--text-muted); font-size: 18px;
+      transition: all 0.2s ease; position: relative;
+    }
+    .nav-icon-btn:hover { background: var(--bg-surface-hover); color: var(--text-dim); }
+    .nav-icon-btn.active { background: var(--accent-dim); color: var(--accent); }
+    .nav-icon-btn.active::before {
+      content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+      width: 3px; height: 20px; border-radius: 0 3px 3px 0; background: var(--accent);
+    }
+
+    .nav-icon-btn .tooltip {
+      display: none; position: absolute; left: 54px; top: 50%; transform: translateY(-50%);
+      background: var(--bg-card); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 500;
+      color: var(--text); white-space: nowrap; z-index: 10;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    }
+    .nav-icon-btn:hover .tooltip { display: block; }
+
+    .nav-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
+      position: absolute; top: 8px; right: 8px;
+    }
+
+    .nav-sep { width: 28px; height: 1px; background: var(--border); margin: 12px 0; }
+
+    .sidebar-clock {
+      margin-top: auto; text-align: center;
+      font-size: 11px; font-weight: 600; color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* ── Main ─────────────────────────────── */
+    .main { flex: 1; overflow-y: auto; padding: 32px 40px; }
+    .main::-webkit-scrollbar { width: 6px; }
+    .main::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    .page-header { margin-bottom: 28px; }
+    .page-header h2 {
+      font-size: 32px; font-weight: 800; letter-spacing: -0.04em;
+      background: linear-gradient(135deg, #34d399, #a7f3d0);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .page-header p { color: var(--text-dim); font-size: 14px; margin-top: 4px; }
+
+    /* ── Weather ──────────────────────────── */
+    .weather-banner {
+      background: linear-gradient(135deg, #0f1f17 0%, #122118 50%, #162619 100%);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 28px; display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 24px;
+    }
+    .weather-temp {
+      font-size: 56px; font-weight: 800; letter-spacing: -0.04em;
+      background: linear-gradient(135deg, #34d399, #fbbf24);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .weather-desc { font-size: 14px; color: var(--text-dim); }
+    .weather-details { display: flex; gap: 28px; }
+    .weather-detail .val { font-size: 20px; font-weight: 700; color: var(--text); }
+    .weather-detail .label { font-size: 11px; color: var(--text-muted); margin-top: 2px; text-align: center; }
+
+    /* ── Stats ────────────────────────────── */
+    .stats-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px;
+    }
+    .stat-card .stat-label { font-size: 12px; color: var(--text-dim); margin-bottom: 6px; }
+    .stat-card .stat-value { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+    .stat-card .stat-delta { font-size: 12px; font-weight: 600; margin-top: 4px; }
+    .stat-delta.up { color: var(--accent); }
+    .stat-delta.down { color: var(--red); }
+
+    /* ── Cards ────────────────────────────── */
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover { border-color: #2a4036; box-shadow: 0 4px 24px rgba(0,0,0,0.3); }
+    .card-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 8px; }
+    .card h3 { font-size: 16px; font-weight: 600; line-height: 1.4; margin-bottom: 6px; }
+    .card .meta { font-size: 12px; color: var(--text-dim); }
+    .card .snippet { font-size: 13px; color: var(--text-dim); line-height: 1.5; margin-top: 8px; }
+
+    .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; margin-right: 4px; }
+    .tag { background: var(--accent-dim); color: var(--accent); }
+    .tag.gold { background: rgba(251,191,36,0.12); color: var(--gold); }
+    .tag.blue { background: rgba(96,165,250,0.12); color: var(--blue); }
+    .tag.red { background: rgba(248,113,113,0.12); color: var(--red); }
+
+    /* ── Two-column editorial layout ──────── */
+    .editorial-grid {
+      display: grid; grid-template-columns: 2fr 1fr; gap: 24px;
+    }
+
+    .featured-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 28px;
+      transition: border-color 0.2s ease;
+    }
+    .featured-card:hover { border-color: #2a4036; }
+    .featured-card h3 {
+      font-size: 22px; font-weight: 700; line-height: 1.3; margin-bottom: 10px;
+      letter-spacing: -0.02em;
+    }
+    .featured-card .snippet { font-size: 14px; color: var(--text-dim); line-height: 1.6; }
+
+    .side-list { display: flex; flex-direction: column; gap: 12px; }
+    .side-item {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px;
+      transition: border-color 0.2s ease;
+    }
+    .side-item:hover { border-color: #2a4036; }
+    .side-item h4 { font-size: 14px; font-weight: 600; line-height: 1.4; margin-bottom: 4px; }
+    .side-item .meta { font-size: 12px; color: var(--text-dim); }
+
+    .quick-links { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
+    .quick-link {
+      padding: 8px 16px; background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 24px; font-size: 13px; font-weight: 500;
+      color: var(--text-muted); cursor: pointer; transition: all 0.2s ease;
+    }
+    .quick-link:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+  </style>
+</head>
+<body>
+  <div class="watermark">ALT C &mdash; EMERALD EDITORIAL</div>
+  <div class="app">
+    <nav class="sidebar">
+      <div class="sidebar-brand-icon">M</div>
+
+      <div class="nav-icon-btn active">&#9673;<div class="tooltip">Overview</div></div>
+
+      <div class="nav-sep"></div>
+
+      <div class="nav-icon-btn" style="position:relative;">&#9881;<div class="tooltip">News</div><div class="nav-dot"></div></div>
+      <div class="nav-icon-btn">&#9650;<div class="tooltip">Finance</div></div>
+      <div class="nav-icon-btn">&#9733;<div class="tooltip">Learning</div></div>
+
+      <div class="nav-sep"></div>
+
+      <div class="nav-icon-btn">&#9788;<div class="tooltip">Twitter / X</div></div>
+      <div class="nav-icon-btn" style="position:relative;">&#9673;<div class="tooltip">Reddit</div><div class="nav-dot"></div></div>
+
+      <div class="sidebar-clock">
+        <div style="font-size:16px;font-weight:700;color:var(--text-dim);">8:32</div>
+        <div>AM</div>
+      </div>
+    </nav>
+
+    <main class="main">
+      <div class="page-header">
+        <h2>Good morning, Aditya</h2>
+        <p>Monday, February 24 &middot; Here's your daily snapshot</p>
+      </div>
+
+      <div class="weather-banner">
+        <div>
+          <div class="weather-temp">72&deg;</div>
+          <div class="weather-desc">Partly cloudy &middot; San Francisco, CA</div>
+        </div>
+        <div class="weather-details">
+          <div class="weather-detail"><div class="val">68&deg;</div><div class="label">Low</div></div>
+          <div class="weather-detail"><div class="val">78&deg;</div><div class="label">High</div></div>
+          <div class="weather-detail"><div class="val">45%</div><div class="label">Humidity</div></div>
+          <div class="weather-detail"><div class="val">8 mph</div><div class="label">Wind</div></div>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-label">S&P 500</div><div class="stat-value">5,987</div><div class="stat-delta up">+0.42%</div></div>
+        <div class="stat-card"><div class="stat-label">NASDAQ</div><div class="stat-value">19,234</div><div class="stat-delta up">+0.68%</div></div>
+        <div class="stat-card"><div class="stat-label">Unread News</div><div class="stat-value">12</div><div class="stat-delta" style="color:var(--text-muted)">today</div></div>
+        <div class="stat-card"><div class="stat-label">Learning Streak</div><div class="stat-value">7 days</div><div class="stat-delta up">Personal best</div></div>
+      </div>
+
+      <div class="quick-links">
+        <div class="quick-link">&#9881; Headlines</div>
+        <div class="quick-link">&#9650; Markets</div>
+        <div class="quick-link">&#9733; Learning</div>
+        <div class="quick-link">&#9788; Twitter</div>
+        <div class="quick-link">&#9673; Reddit</div>
+      </div>
+
+      <div class="page-header" style="margin-bottom:16px;"><h2 style="font-size:20px; background: none; -webkit-text-fill-color: var(--text);">Top Stories</h2></div>
+
+      <div class="editorial-grid">
+        <div class="featured-card">
+          <div class="card-label"><span class="tag">Technology</span></div>
+          <h3>Apple Unveils Next-Gen M5 Chip With Groundbreaking AI Capabilities</h3>
+          <div class="meta" style="margin-bottom:10px;">TechCrunch &middot; 2h ago</div>
+          <div class="snippet">The latest Apple silicon promises 3x faster machine learning inference and a dedicated neural engine for on-device large language models. Industry analysts expect this to accelerate the shift toward edge computing.</div>
+        </div>
+        <div class="side-list">
+          <div class="side-item">
+            <div class="card-label"><span class="tag blue">World</span></div>
+            <h4>EU Reaches Landmark Agreement on Digital Markets Regulation</h4>
+            <div class="meta">Reuters &middot; 3h ago</div>
+          </div>
+          <div class="side-item">
+            <div class="card-label"><span class="tag gold">Business</span></div>
+            <h4>Federal Reserve Signals Potential Rate Cut in March Meeting</h4>
+            <div class="meta">Bloomberg &middot; 5h ago</div>
+          </div>
+          <div class="side-item">
+            <div class="card-label"><span class="tag red">Health</span></div>
+            <h4>Breakthrough mRNA Therapy Shows Promise in Treating Autoimmune Diseases</h4>
+            <div class="meta">Nature &middot; 6h ago</div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
